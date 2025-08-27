@@ -11,6 +11,8 @@ import { Button } from '@/components/ui/button';
 import { getReleasesAction, addNoteAction } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Card, CardHeader, CardContent } from '@/components/ui/card';
+
 
 export default function Home() {
   const [releases, setReleases] = useState<Release[]>([]);
