@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { createReleaseAction } from "@/app/actions";
@@ -22,21 +22,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Trash2, Loader2 } from "lucide-react";
-import { ReleaseDetailsDialog } from "./release-details-dialog";
-import { Separator } from "./ui/separator";
-
-const defaultPipeline = {
-  pipelineStageName: "",
-  pipelineNumber: "" as any,
-  lastChangesetNumber: "" as any,
-};
+import { Loader2, PlusCircle } from "lucide-react";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
+import { Textarea } from "./ui/textarea";
 
 export function ReleaseForm({ onReleaseCreated }: { onReleaseCreated: (release: Release) => void }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [generatedRelease, setGeneratedRelease] = useState<Release | null>(null);
   const { toast } = useToast();
 
   const form = useForm<ReleaseFormValues>({
@@ -45,19 +37,31 @@ export function ReleaseForm({ onReleaseCreated }: { onReleaseCreated: (release: 
       version: "",
       clientType: undefined,
       pipelines: [],
+      customNotes: "",
     },
   });
 
-  const { fields, append, remove, update } = useFieldArray({
+  const { fields, append, replace } = useFieldArray({
     control: form.control,
     name: "pipelines",
   });
 
-  const selectedStageNames = fields.map(field => field.pipelineStageName);
+  const handleAddNewRelease = () => {
+    const defaultPipelines = pipelineStagesMaster.map(p => ({
+      pipelineStageName: p.name,
+      lastChangesetNumber: "" as any
+    }));
+    replace(defaultPipelines);
+    form.reset({
+      version: "",
+      clientType: form.getValues("clientType"), // Keep client type if already selected
+      pipelines: defaultPipelines,
+      customNotes: "",
+    });
+  };
 
   async function onSubmit(values: ReleaseFormValues) {
     setIsSubmitting(true);
-    setGeneratedRelease(null);
     const result = await createReleaseAction(values);
     setIsSubmitting(false);
 
@@ -65,13 +69,13 @@ export function ReleaseForm({ onReleaseCreated }: { onReleaseCreated: (release: 
       toast({ variant: "destructive", title: "Error creating release", description: result.error });
     } else if (result.data) {
       onReleaseCreated(result.data);
-      setGeneratedRelease(result.data);
       form.reset({
         version: "",
         clientType: undefined,
         pipelines: [],
+        customNotes: ""
       });
-      toast({ title: "Success!", description: "Release notes generated and recorded." });
+      toast({ title: "Success!", description: "Release has been recorded." });
     }
   }
 
@@ -81,172 +85,132 @@ export function ReleaseForm({ onReleaseCreated }: { onReleaseCreated: (release: 
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)}>
             <CardHeader>
-              <CardTitle>Create Release</CardTitle>
-              <CardDescription>Fill in the details below to generate new release notes.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="space-y-4">
-                <FormField
-                  control={form.control}
-                  name="version"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Version</FormLabel>
-                      <FormControl>
-                        <Input placeholder="e.g., 2.1.0" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="clientType"
-                  render={({ field }) => (
-                    <FormItem className="space-y-3">
-                      <FormLabel>Client Type</FormLabel>
-                      <FormControl>
-                        <RadioGroup
-                          onValueChange={field.onChange}
-                          defaultValue={field.value}
-                          className="flex space-x-4"
-                        >
-                          <FormItem className="flex items-center space-x-2 space-y-0">
-                            <FormControl>
-                              <RadioGroupItem value="VCL" />
-                            </FormControl>
-                            <FormLabel className="font-normal">VCL</FormLabel>
-                          </FormItem>
-                          <FormItem className="flex items-center space-x-2 space-y-0">
-                            <FormControl>
-                              <RadioGroupItem value="General" />
-                            </FormControl>
-                            <FormLabel className="font-normal">General</FormLabel>
-                          </FormItem>
-                        </RadioGroup>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+              <div className="flex justify-between items-center">
+                <div>
+                  <CardTitle>Create Release</CardTitle>
+                  <CardDescription>Fill in the details to create a new release.</CardDescription>
+                </div>
+                 <Button type="button" onClick={handleAddNewRelease} size="sm">
+                   <PlusCircle className="mr-2" /> New Release
+                </Button>
               </div>
-
-              <Separator />
-
-              <div>
-                <Label className="text-base font-medium">Pipelines / Stages</Label>
-                <div className="space-y-4 mt-2">
-                  {fields.map((field, index) => (
-                    <div key={field.id} className="p-4 border rounded-lg bg-secondary/50 space-y-3 relative">
-                       <FormField
-                          control={form.control}
-                          name={`pipelines.${index}.pipelineStageName`}
-                          render={({ field }) => (
-                            <FormItem>
-                               <FormLabel>Name: {field.value}</FormLabel>
-                              <FormControl>
-                                <Input type="hidden" {...field} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                         <FormField
-                          control={form.control}
-                          name={`pipelines.${index}.pipelineNumber`}
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Number</FormLabel>
-                              <FormControl>
-                                <Input type="number" placeholder="12345" {...field} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                         <FormField
-                          control={form.control}
-                          name={`pipelines.${index}.lastChangesetNumber`}
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Last Changeset</FormLabel>
-                              <FormControl>
-                                <Input type="number" placeholder="67890" {...field} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                      
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="absolute top-1 right-1 h-7 w-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                        onClick={() => remove(index)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  ))}
-                   {fields.length < pipelineStagesMaster.length && (
+            </CardHeader>
+            {fields.length > 0 && (
+              <>
+                <CardContent className="space-y-6">
+                  <div className="grid md:grid-cols-2 gap-4">
                     <FormField
-                      name="pipeline-selector"
-                      render={() => (
+                      control={form.control}
+                      name="version"
+                      render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Add a pipeline stage</FormLabel>
-                          <Select
-                            onValueChange={(value) => {
-                              if (value && !selectedStageNames.includes(value)) {
-                                append({ ...defaultPipeline, pipelineStageName: value });
-                              }
-                            }}
-                            value=""
-                          >
-                            <FormControl>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select a stage to add..." />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              {pipelineStagesMaster.map((stage) => (
-                                <SelectItem
-                                  key={stage.id}
-                                  value={stage.name}
-                                  disabled={selectedStageNames.includes(stage.name)}
-                                >
-                                  {stage.name}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
+                          <FormLabel>Version</FormLabel>
+                          <FormControl>
+                            <Input placeholder="e.g., 1.6.14" {...field} />
+                          </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
-                  )}
-                  {form.formState.errors.pipelines && !fields.length && (
-                     <p className="text-sm font-medium text-destructive">{form.formState.errors.pipelines.message}</p>
-                  )}
-                </div>
-              </div>
-            </CardContent>
-            <CardFooter>
-              <Button type="submit" className="w-full" disabled={isSubmitting}>
-                {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {isSubmitting ? 'Generating...' : 'Generate Release Notes'}
-              </Button>
-            </CardFooter>
+                    <FormField
+                      control={form.control}
+                      name="clientType"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Client Type</FormLabel>
+                          <FormControl>
+                            <RadioGroup
+                              onValueChange={field.onChange}
+                              value={field.value}
+                              className="flex space-x-4 pt-2"
+                            >
+                              <FormItem className="flex items-center space-x-2 space-y-0">
+                                <FormControl><RadioGroupItem value="VCL" /></FormControl>
+                                <FormLabel className="font-normal">VCL</FormLabel>
+                              </FormItem>
+                              <FormItem className="flex items-center space-x-2 space-y-0">
+                                <FormControl><RadioGroupItem value="General" /></FormControl>
+                                <FormLabel className="font-normal">General</FormLabel>
+                              </FormItem>
+                            </RadioGroup>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <div>
+                    <Label className="text-base font-medium">Pipelines</Label>
+                    <div className="mt-2 border rounded-lg">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Pipeline Name</TableHead>
+                            <TableHead className="w-[150px]">Changeset #</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {fields.map((field, index) => (
+                            <TableRow key={field.id}>
+                              <TableCell className="font-medium">{field.pipelineStageName}</TableCell>
+                              <TableCell>
+                                <FormField
+                                  control={form.control}
+                                  name={`pipelines.${index}.lastChangesetNumber`}
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormControl>
+                                        <Input type="number" placeholder="12345" {...field} />
+                                      </FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </div>
+                     {form.formState.errors.pipelines && (
+                         <p className="text-sm font-medium text-destructive mt-2">{form.formState.errors.pipelines.message}</p>
+                      )}
+                  </div>
+                  
+                  <FormField
+                      control={form.control}
+                      name="customNotes"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Notes</FormLabel>
+                          <FormControl>
+                             <Textarea placeholder="Add any custom notes for this release..." {...field} rows={4}/>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                </CardContent>
+                <CardFooter>
+                  <Button type="submit" className="w-full" disabled={isSubmitting}>
+                    {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    {isSubmitting ? 'Saving...' : 'Save Release'}
+                  </Button>
+                </CardFooter>
+              </>
+            )}
+            {fields.length === 0 && (
+                <CardContent>
+                    <div className="flex flex-col items-center justify-center text-center p-8 border-2 border-dashed rounded-lg">
+                        <p className="text-muted-foreground">Click "New Release" to get started.</p>
+                    </div>
+                </CardContent>
+            )}
           </form>
         </Form>
       </Card>
-      {generatedRelease && (
-        <ReleaseDetailsDialog
-          release={generatedRelease}
-          open={!!generatedRelease}
-          onOpenChange={(isOpen) => !isOpen && setGeneratedRelease(null)}
-        />
-      )}
     </>
   );
 }

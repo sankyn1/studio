@@ -16,10 +16,18 @@ export default function Home() {
   const handleNoteAdded = (releaseId: string, note: string) => {
     setReleases(prevReleases =>
       prevReleases.map(r =>
-        r.id === releaseId ? { ...r, customNotes: note } : r
+        r.id === releaseId ? { ...r, customNotes: note, releaseNotes: note } : r
       )
     );
   };
+  
+  const getPreviousRelease = (currentIndex: number): Release | undefined => {
+    if (currentIndex < releases.length - 1) {
+      return releases[currentIndex + 1];
+    }
+    return undefined;
+  };
+
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -32,16 +40,20 @@ export default function Home() {
             </h1>
           </div>
           <p className="text-muted-foreground">
-            Create and manage your releases with AI-powered notes.
+            Create and manage your releases.
           </p>
         </header>
 
-        <main className="grid gap-8 md:grid-cols-5">
-          <div className="md:col-span-2">
+        <main className="grid gap-8 md:grid-cols-2">
+          <div className="md:col-span-1">
             <ReleaseForm onReleaseCreated={handleReleaseCreated} />
           </div>
-          <div className="md:col-span-3">
-            <ReleaseHistory releases={releases} onNoteAdded={handleNoteAdded} />
+          <div className="md:col-span-1">
+            <ReleaseHistory 
+              releases={releases} 
+              onNoteAdded={handleNoteAdded} 
+              getPreviousRelease={getPreviousRelease}
+            />
           </div>
         </main>
       </div>
