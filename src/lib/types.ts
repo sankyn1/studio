@@ -14,6 +14,10 @@ export const releaseFormSchema = z.object({
 
 export type ReleaseFormValues = z.infer<typeof releaseFormSchema>;
 
+export interface PipelineStage {
+    id: string;
+    name: string;
+}
 
 export interface PipelineEntry {
   pipelineStageName: string;

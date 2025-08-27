@@ -70,11 +70,11 @@ export function ReleaseDetailsDialog({ release, previousRelease, ...props }: Rel
                                 const prevPipeline = previousRelease?.pipelines.find(
                                     (prevP) => prevP.pipelineStageName === p.pipelineStageName
                                 );
-                                const hasChanged = prevPipeline && prevPipeline.lastChangesetNumber !== p.lastChangesetNumber;
+                                const hasChanged = prevPipeline ? prevPipeline.lastChangesetNumber !== p.lastChangesetNumber : false;
 
                                 return (
                                 <TableRow key={i}>
-                                    <TableCell>{p.pipelineStageName}</TableCell>
+                                    <TableCell className="break-all">{p.pipelineStageName}</TableCell>
                                     <TableCell className={cn("text-right font-mono", hasChanged && "text-accent-foreground bg-accent/20")}>
                                         {p.lastChangesetNumber}
                                     </TableCell>

@@ -1,13 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { createReleaseAction } from "@/app/actions";
-import type { Release, ReleaseFormValues } from "@/lib/types";
+import type { Release, ReleaseFormValues, PipelineStage } from "@/lib/types";
 import { releaseFormSchema } from "@/lib/types";
-import { pipelineStagesMaster } from "@/lib/pipeline-stages";
-
 
 import { Button } from "@/components/ui/button";
 import {
@@ -27,7 +25,12 @@ import { Loader2, PlusCircle } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 import { Textarea } from "./ui/textarea";
 
-export function ReleaseForm({ onReleaseCreated }: { onReleaseCreated: (release: Release) => void }) {
+interface ReleaseFormProps {
+    onReleaseCreated: (release: Release) => void;
+    pipelineStages: PipelineStage[];
+}
+
+export function ReleaseForm({ onReleaseCreated, pipelineStages }: ReleaseFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
 
@@ -41,13 +44,13 @@ export function ReleaseForm({ onReleaseCreated }: { onReleaseCreated: (release: 
     },
   });
 
-  const { fields, append, replace } = useFieldArray({
+  const { fields, replace } = useFieldArray({
     control: form.control,
     name: "pipelines",
   });
 
   const handleAddNewRelease = () => {
-    const defaultPipelines = pipelineStagesMaster.map(p => ({
+    const defaultPipelines = pipelineStages.map(p => ({
       pipelineStageName: p.name,
       lastChangesetNumber: "" as any
     }));
@@ -90,7 +93,7 @@ export function ReleaseForm({ onReleaseCreated }: { onReleaseCreated: (release: 
                   <CardTitle>Create Release</CardTitle>
                   <CardDescription>Fill in the details to create a new release.</CardDescription>
                 </div>
-                 <Button type="button" onClick={handleAddNewRelease} size="sm">
+                 <Button type="button" onClick={handleAddNewRelease} size="sm" disabled={pipelineStages.length === 0}>
                    <PlusCircle className="mr-2" /> New Release
                 </Button>
               </div>
@@ -153,7 +156,7 @@ export function ReleaseForm({ onReleaseCreated }: { onReleaseCreated: (release: 
                         <TableBody>
                           {fields.map((field, index) => (
                             <TableRow key={field.id}>
-                              <TableCell className="font-medium">{field.pipelineStageName}</TableCell>
+                              <TableCell className="font-medium break-all">{field.pipelineStageName}</TableCell>
                               <TableCell>
                                 <FormField
                                   control={form.control}
@@ -204,7 +207,10 @@ export function ReleaseForm({ onReleaseCreated }: { onReleaseCreated: (release: 
             {fields.length === 0 && (
                 <CardContent>
                     <div className="flex flex-col items-center justify-center text-center p-8 border-2 border-dashed rounded-lg">
-                        <p className="text-muted-foreground">Click "New Release" to get started.</p>
+                        <p className="text-muted-foreground">
+                            {pipelineStages.length > 0 ? `Click "New Release" to get started.` : `Please add pipeline stages first.`}
+                        </p>
+                         {pipelineStages.length === 0 && <p className="text-sm text-muted-foreground/80">Use the "Manage Pipelines" button to add your build pipelines.</p>}
                     </div>
                 </CardContent>
             )}
