@@ -6,9 +6,16 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { ReleaseDetailsDialog } from "./release-details-dialog";
 import { ScrollArea } from "./ui/scroll-area";
+import { Button } from "./ui/button";
+import { Pencil } from "lucide-react";
+import { useState } from "react";
+import { AddNoteDialog } from "./add-note-dialog";
 
-export function ReleaseHistory({ releases }: { releases: Release[] }) {
+export function ReleaseHistory({ releases, onNoteAdded }: { releases: Release[], onNoteAdded: (releaseId: string, note: string) => void }) {
+  const [editingRelease, setEditingRelease] = useState<Release | null>(null);
+
   return (
+    <>
     <Card>
       <CardHeader>
         <CardTitle>Release History</CardTitle>
@@ -41,7 +48,10 @@ export function ReleaseHistory({ releases }: { releases: Release[] }) {
                       </Badge>
                     </TableCell>
                     <TableCell>{new Date(release.createdAt).toLocaleDateString()}</TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-right space-x-2">
+                       <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setEditingRelease(release)}>
+                        <Pencil className="h-4 w-4" />
+                       </Button>
                        <ReleaseDetailsDialog release={release} />
                     </TableCell>
                   </TableRow>
@@ -52,5 +62,14 @@ export function ReleaseHistory({ releases }: { releases: Release[] }) {
         )}
       </CardContent>
     </Card>
+     {editingRelease && (
+        <AddNoteDialog
+          release={editingRelease}
+          isOpen={!!editingRelease}
+          onClose={() => setEditingRelease(null)}
+          onNoteAdded={onNoteAdded}
+        />
+      )}
+    </>
   );
 }

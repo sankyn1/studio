@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { useForm, useFieldArray, Controller } from "react-hook-form";
+import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { createReleaseAction } from "@/app/actions";
 import type { Release, ReleaseFormValues } from "@/lib/types";
 import { releaseFormSchema } from "@/lib/types";
+import { pipelineStagesMaster } from "@/lib/pipeline-stages";
 
 
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, Trash2, Loader2 } from "lucide-react";
 import { ReleaseDetailsDialog } from "./release-details-dialog";
@@ -42,14 +44,16 @@ export function ReleaseForm({ onReleaseCreated }: { onReleaseCreated: (release: 
     defaultValues: {
       version: "",
       clientType: undefined,
-      pipelines: [defaultPipeline],
+      pipelines: [],
     },
   });
 
-  const { fields, append, remove } = useFieldArray({
+  const { fields, append, remove, update } = useFieldArray({
     control: form.control,
     name: "pipelines",
   });
+
+  const selectedStageNames = fields.map(field => field.pipelineStageName);
 
   async function onSubmit(values: ReleaseFormValues) {
     setIsSubmitting(true);
@@ -65,7 +69,7 @@ export function ReleaseForm({ onReleaseCreated }: { onReleaseCreated: (release: 
       form.reset({
         version: "",
         clientType: undefined,
-        pipelines: [defaultPipeline],
+        pipelines: [],
       });
       toast({ title: "Success!", description: "Release notes generated and recorded." });
     }
@@ -134,15 +138,14 @@ export function ReleaseForm({ onReleaseCreated }: { onReleaseCreated: (release: 
                 <div className="space-y-4 mt-2">
                   {fields.map((field, index) => (
                     <div key={field.id} className="p-4 border rounded-lg bg-secondary/50 space-y-3 relative">
-                      <div className="grid grid-cols-1 gap-4">
-                        <FormField
+                       <FormField
                           control={form.control}
                           name={`pipelines.${index}.pipelineStageName`}
                           render={({ field }) => (
                             <FormItem>
-                              <FormLabel>Name</FormLabel>
+                               <FormLabel>Name: {field.value}</FormLabel>
                               <FormControl>
-                                <Input placeholder="Pipeline or Stage Name" {...field} />
+                                <Input type="hidden" {...field} />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
@@ -174,31 +177,58 @@ export function ReleaseForm({ onReleaseCreated }: { onReleaseCreated: (release: 
                             </FormItem>
                           )}
                         />
-                      </div>
-                      {fields.length > 1 && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          className="absolute top-1 right-1 h-7 w-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                          onClick={() => remove(index)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      )}
+                      
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="absolute top-1 right-1 h-7 w-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                        onClick={() => remove(index)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
                     </div>
                   ))}
+                   {fields.length < pipelineStagesMaster.length && (
+                    <FormField
+                      name="pipeline-selector"
+                      render={() => (
+                        <FormItem>
+                          <FormLabel>Add a pipeline stage</FormLabel>
+                          <Select
+                            onValueChange={(value) => {
+                              if (value && !selectedStageNames.includes(value)) {
+                                append({ ...defaultPipeline, pipelineStageName: value });
+                              }
+                            }}
+                            value=""
+                          >
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select a stage to add..." />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {pipelineStagesMaster.map((stage) => (
+                                <SelectItem
+                                  key={stage.id}
+                                  value={stage.name}
+                                  disabled={selectedStageNames.includes(stage.name)}
+                                >
+                                  {stage.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  )}
+                  {form.formState.errors.pipelines && !fields.length && (
+                     <p className="text-sm font-medium text-destructive">{form.formState.errors.pipelines.message}</p>
+                  )}
                 </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="mt-4"
-                  onClick={() => append(defaultPipeline)}
-                >
-                  <Plus className="mr-2 h-4 w-4" />
-                  Add Pipeline
-                </Button>
               </div>
             </CardContent>
             <CardFooter>

@@ -27,7 +27,11 @@ export function ReleaseDetailsDialog({ release, ...props }: ReleaseDetailsDialog
     const { toast } = useToast();
 
     const handleCopy = () => {
-        navigator.clipboard.writeText(release.releaseNotes);
+        let textToCopy = release.releaseNotes;
+        if (release.customNotes) {
+            textToCopy += `\n\n--- Custom Notes ---\n\n${release.customNotes}`;
+        }
+        navigator.clipboard.writeText(textToCopy);
         toast({ title: "Copied to clipboard!" });
     };
 
@@ -59,6 +63,18 @@ export function ReleaseDetailsDialog({ release, ...props }: ReleaseDetailsDialog
                     {release.releaseNotes}
                 </pre>
             </div>
+
+            {release.customNotes && (
+              <>
+                <Separator />
+                <div>
+                    <h3 className="font-semibold mb-2">Custom Notes</h3>
+                    <pre className="p-4 bg-secondary rounded-md text-sm text-secondary-foreground whitespace-pre-wrap font-code break-words">
+                        {release.customNotes}
+                    </pre>
+                </div>
+              </>
+            )}
         </div>
       </ScrollArea>
       <DialogFooter>

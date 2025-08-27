@@ -13,6 +13,7 @@ export interface Release {
   clientType: 'VCL' | 'General';
   pipelines: Omit<PipelineEntry, 'id'>[];
   releaseNotes: string;
+  customNotes?: string;
   createdAt: Date;
 }
 

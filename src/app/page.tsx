@@ -13,6 +13,14 @@ export default function Home() {
     setReleases(prevReleases => [newRelease, ...prevReleases]);
   };
 
+  const handleNoteAdded = (releaseId: string, note: string) => {
+    setReleases(prevReleases =>
+      prevReleases.map(r =>
+        r.id === releaseId ? { ...r, customNotes: note } : r
+      )
+    );
+  };
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <div className="container mx-auto p-4 sm:p-6 lg:p-8">
@@ -33,7 +41,7 @@ export default function Home() {
             <ReleaseForm onReleaseCreated={handleReleaseCreated} />
           </div>
           <div className="md:col-span-3">
-            <ReleaseHistory releases={releases} />
+            <ReleaseHistory releases={releases} onNoteAdded={handleNoteAdded} />
           </div>
         </main>
       </div>
