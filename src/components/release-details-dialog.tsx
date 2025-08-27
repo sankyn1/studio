@@ -31,7 +31,7 @@ export function ReleaseDetailsDialog({ release, previousRelease, ...props }: Rel
 
     const handleCopy = () => {
         let textToCopy = `Version: ${release.version}\nClient: ${release.clientType}\n\nPipelines:\n`;
-        textToCopy += release.pipelines.map(p => `- ${p.pipelineStageName}: Changeset ${p.lastChangesetNumber}`).join('\n');
+        textToCopy += release.pipelines.map(p => `- ${p.pipelineStageName} (v${p.pipelineVersion}): Changeset ${p.lastChangesetNumber}`).join('\n');
         
         if (release.customNotes) {
             textToCopy += `\n\nNotes:\n${release.customNotes}`;
@@ -62,6 +62,7 @@ export function ReleaseDetailsDialog({ release, previousRelease, ...props }: Rel
                         <TableHeader>
                             <TableRow>
                                 <TableHead>Pipeline Name</TableHead>
+                                <TableHead className="text-right">Version</TableHead>
                                 <TableHead className="text-right">Changeset Number</TableHead>
                             </TableRow>
                         </TableHeader>
@@ -75,6 +76,7 @@ export function ReleaseDetailsDialog({ release, previousRelease, ...props }: Rel
                                 return (
                                 <TableRow key={i}>
                                     <TableCell className="break-all">{p.pipelineStageName}</TableCell>
+                                    <TableCell className="text-right font-mono">{p.pipelineVersion}</TableCell>
                                     <TableCell className={cn("text-right font-mono", hasChanged && "text-accent-foreground bg-accent/20")}>
                                         {p.lastChangesetNumber}
                                     </TableCell>
@@ -106,12 +108,10 @@ export function ReleaseDetailsDialog({ release, previousRelease, ...props }: Rel
     </DialogContent>
   );
 
-  // If 'open' and 'onOpenChange' are passed, it's a controlled dialog
   if (props.open !== undefined) {
     return <Dialog {...props}>{content}</Dialog>;
   }
   
-  // Otherwise, it's a self-contained dialog with a trigger
   return (
     <Dialog>
       <DialogTrigger asChild>

@@ -52,12 +52,13 @@ export function ReleaseForm({ onReleaseCreated, pipelineStages }: ReleaseFormPro
   const handleAddNewRelease = () => {
     const defaultPipelines = pipelineStages.map(p => ({
       pipelineStageName: p.name,
+      pipelineVersion: "",
       lastChangesetNumber: "" as any
     }));
     replace(defaultPipelines);
     form.reset({
       version: "",
-      clientType: form.getValues("clientType"), // Keep client type if already selected
+      clientType: form.getValues("clientType"), 
       pipelines: defaultPipelines,
       customNotes: "",
     });
@@ -150,6 +151,7 @@ export function ReleaseForm({ onReleaseCreated, pipelineStages }: ReleaseFormPro
                         <TableHeader>
                           <TableRow>
                             <TableHead>Pipeline Name</TableHead>
+                            <TableHead className="w-[180px]">Pipeline Version</TableHead>
                             <TableHead className="w-[150px]">Changeset #</TableHead>
                           </TableRow>
                         </TableHeader>
@@ -157,6 +159,20 @@ export function ReleaseForm({ onReleaseCreated, pipelineStages }: ReleaseFormPro
                           {fields.map((field, index) => (
                             <TableRow key={field.id}>
                               <TableCell className="font-medium break-all">{field.pipelineStageName}</TableCell>
+                               <TableCell>
+                                <FormField
+                                  control={form.control}
+                                  name={`pipelines.${index}.pipelineVersion`}
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormControl>
+                                        <Input placeholder="e.g. 1.0.0" {...field} />
+                                      </FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                              </TableCell>
                               <TableCell>
                                 <FormField
                                   control={form.control}

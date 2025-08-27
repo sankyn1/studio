@@ -12,7 +12,6 @@ import {
 import { Button } from './ui/button';
 import { Label } from './ui/label';
 import { Textarea } from './ui/textarea';
-import { useToast } from '@/hooks/use-toast';
 
 interface AddNoteDialogProps {
   release: Release;
@@ -23,11 +22,9 @@ interface AddNoteDialogProps {
 
 export function AddNoteDialog({ release, isOpen, onClose, onNoteAdded }: AddNoteDialogProps) {
   const [note, setNote] = useState(release.customNotes || '');
-  const { toast } = useToast();
 
   const handleSave = () => {
     onNoteAdded(release.id, note);
-    toast({ title: 'Note saved successfully!' });
     onClose();
   };
 

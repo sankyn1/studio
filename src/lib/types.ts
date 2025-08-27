@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 const pipelineEntrySchema = z.object({
   pipelineStageName: z.string().min(1, 'Pipeline/Stage name is required.'),
+  pipelineVersion: z.string().min(1, "Pipeline Version is required."),
   lastChangesetNumber: z.coerce.number({ required_error: "Changeset is required", invalid_type_error: "Must be a number" }).positive('Must be a positive number.'),
 });
 
@@ -21,6 +22,7 @@ export interface PipelineStage {
 
 export interface PipelineEntry {
   pipelineStageName: string;
+  pipelineVersion: string;
   lastChangesetNumber: number;
 }
 

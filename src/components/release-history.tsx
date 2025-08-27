@@ -7,9 +7,11 @@ import { Badge } from "@/components/ui/badge";
 import { ReleaseDetailsDialog } from "./release-details-dialog";
 import { ScrollArea } from "./ui/scroll-area";
 import { Button } from "./ui/button";
-import { Pencil } from "lucide-react";
+import { Pencil, FileDown } from "lucide-react";
 import { useState } from "react";
 import { AddNoteDialog } from "./add-note-dialog";
+import { exportReleasesToCsv } from "@/lib/export-releases";
+
 
 interface ReleaseHistoryProps {
   releases: Release[];
@@ -20,12 +22,24 @@ interface ReleaseHistoryProps {
 export function ReleaseHistory({ releases, onNoteAdded, getPreviousRelease }: ReleaseHistoryProps) {
   const [editingRelease, setEditingRelease] = useState<Release | null>(null);
 
+  const handleExport = () => {
+    exportReleasesToCsv(releases);
+  }
+
   return (
     <>
       <Card>
         <CardHeader>
-          <CardTitle>Release History</CardTitle>
-          <CardDescription>A log of all previously created releases.</CardDescription>
+          <div className="flex justify-between items-center">
+            <div>
+              <CardTitle>Release History</CardTitle>
+              <CardDescription>A log of all previously created releases.</CardDescription>
+            </div>
+            <Button variant="outline" size="sm" onClick={handleExport} disabled={releases.length === 0}>
+              <FileDown className="mr-2 h-4 w-4" />
+              Export to Excel
+            </Button>
+          </div>
         </CardHeader>
         <CardContent>
           {releases.length === 0 ? (
@@ -34,7 +48,7 @@ export function ReleaseHistory({ releases, onNoteAdded, getPreviousRelease }: Re
               <p className="text-sm text-muted-foreground/80">Your created releases will appear here.</p>
             </div>
           ) : (
-            <ScrollArea className="h-[calc(100vh-22rem)]">
+            <ScrollArea className="h-[calc(100vh-24rem)]">
               <Table>
                 <TableHeader className="sticky top-0 bg-card z-10">
                   <TableRow>

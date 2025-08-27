@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import type { Release, PipelineStage } from '@/lib/types';
 import { ReleaseForm } from '@/components/release-form';
 import { ReleaseHistory } from '@/components/release-history';
@@ -8,11 +8,31 @@ import { GitBranchPlus, Settings } from 'lucide-react';
 import { pipelineStagesMaster as defaultPipelineStages } from '@/lib/pipeline-stages';
 import { ManagePipelinesDialog } from '@/components/manage-pipelines-dialog';
 import { Button } from '@/components/ui/button';
+import { getReleasesAction, addNoteAction } from '@/app/actions';
+import { useToast } from '@/hooks/use-toast';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function Home() {
   const [releases, setReleases] = useState<Release[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [pipelineStages, setPipelineStages] = useState<PipelineStage[]>([]);
   const [isManagePipelinesOpen, setManagePipelinesOpen] = useState(false);
+  const { toast } = useToast();
+
+  const fetchReleases = useCallback(async () => {
+    setIsLoading(true);
+    const result = await getReleasesAction();
+    if (result.data) {
+      setReleases(result.data);
+    } else if (result.error) {
+      toast({ variant: 'destructive', title: 'Error fetching releases', description: result.error });
+    }
+    setIsLoading(false);
+  }, [toast]);
+
+  useEffect(() => {
+    fetchReleases();
+  }, [fetchReleases]);
 
   useEffect(() => {
     try {
@@ -35,24 +55,26 @@ export default function Home() {
 
 
   const handleReleaseCreated = (newRelease: Release) => {
-    setReleases(prevReleases => [newRelease, ...prevReleases]);
+    fetchReleases(); // Refetch all releases to ensure we have the latest sorted list
   };
 
-  const handleNoteAdded = (releaseId: string, note: string) => {
-    setReleases(prevReleases =>
-      prevReleases.map(r =>
-        r.id === releaseId ? { ...r, customNotes: note, releaseNotes: note } : r
-      )
-    );
+  const handleNoteAdded = async (releaseId: string, note: string) => {
+    const result = await addNoteAction(releaseId, note);
+    if(result.success) {
+      fetchReleases(); // Refetch to update the UI
+      toast({ title: 'Note saved successfully!' });
+    } else {
+      toast({ variant: 'destructive', title: 'Error saving note', description: result.error });
+    }
   };
   
   const getPreviousRelease = (currentIndex: number): Release | undefined => {
+    // Releases are sorted descending, so the previous release is at the next index
     if (currentIndex < releases.length - 1) {
       return releases[currentIndex + 1];
     }
     return undefined;
   };
-
 
   return (
     <>
@@ -83,11 +105,25 @@ export default function Home() {
               <ReleaseForm onReleaseCreated={handleReleaseCreated} pipelineStages={pipelineStages} />
             </div>
             <div className="md:col-span-1">
-              <ReleaseHistory 
-                releases={releases} 
-                onNoteAdded={handleNoteAdded} 
-                getPreviousRelease={getPreviousRelease}
-              />
+              {isLoading ? (
+                <Card>
+                  <CardHeader>
+                    <Skeleton className="h-6 w-1/2" />
+                    <Skeleton className="h-4 w-3/4" />
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <Skeleton className="h-10 w-full" />
+                    <Skeleton className="h-10 w-full" />
+                    <Skeleton className="h-10 w-full" />
+                  </CardContent>
+                </Card>
+              ) : (
+                <ReleaseHistory 
+                  releases={releases} 
+                  onNoteAdded={handleNoteAdded} 
+                  getPreviousRelease={getPreviousRelease}
+                />
+              )}
             </div>
           </main>
         </div>
