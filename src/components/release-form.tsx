@@ -3,8 +3,10 @@
 import { useState } from "react";
 import { useForm, useFieldArray, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { createReleaseAction, releaseFormSchema, type ReleaseFormValues } from "@/app/actions";
-import type { Release } from "@/lib/types";
+import { createReleaseAction } from "@/app/actions";
+import type { Release, ReleaseFormValues } from "@/lib/types";
+import { releaseFormSchema } from "@/lib/types";
+
 
 import { Button } from "@/components/ui/button";
 import {

@@ -1,21 +1,9 @@
 'use server';
 
-import { z } from 'zod';
 import { generateReleaseNotes } from '@/ai/flows/generate-release-notes';
 import type { GenerateReleaseNotesInput } from '@/ai/flows/types';
-import type { Release } from '@/lib/types';
-
-export const releaseFormSchema = z.object({
-  version: z.string().min(1, 'Version is required.'),
-  clientType: z.enum(['VCL', 'General'], { required_error: 'Client type is required.' }),
-  pipelines: z.array(z.object({
-    pipelineStageName: z.string().min(1, 'Pipeline/Stage name is required.'),
-    pipelineNumber: z.coerce.number({ invalid_type_error: "Must be a number" }).positive('Must be a positive number.'),
-    lastChangesetNumber: z.coerce.number({ invalid_type_error: "Must be a number" }).positive('Must be a positive number.'),
-  })).min(1, 'At least one pipeline entry is required.'),
-});
-
-export type ReleaseFormValues = z.infer<typeof releaseFormSchema>;
+import type { Release, ReleaseFormValues } from '@/lib/types';
+import { releaseFormSchema } from '@/lib/types';
 
 export async function createReleaseAction(values: ReleaseFormValues): Promise<{ data?: Release; error?: string; }> {
   try {
